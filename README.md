@@ -14,3 +14,7 @@ A local Python + FastAPI web app that procedurally generates valid **Satisfactor
 2. Double-click `Launch Blueprint Maker.bat`.
    - On first run, it automatically creates a `.venv`, installs dependencies from `requirements.txt`, and opens the web UI in your browser (auto-selecting a free port starting at `8792`).
 3. If your Satisfactory `blueprints` folder or `en-US.json` is in a custom location, the **Paths / Settings** prompt will let you browse to them and save to `config.json`.
+
+## AI Disclaimer
+This project was built with AI assistance. Generated blueprints are validated before export, but it's always a good idea to back up your Satisfactory saves before placing externally generated blueprints in-game.
+

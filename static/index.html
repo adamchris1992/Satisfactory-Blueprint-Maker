@@ -325,7 +325,6 @@
       <div class="tabs" style="margin-bottom: 10px;">
         <button class="tab-btn active" id="catRecipesBtn" type="button">Recipes</button>
         <button class="tab-btn" id="catPowerBtn" type="button">Power</button>
-        <button class="tab-btn" id="catLbBtn" type="button">LB</button>
       </div>
       <h2 id="selectorTitle">1. Select Recipe</h2>
       <input type="text" id="searchInput" placeholder="Search item, recipe, or building..." />
@@ -366,10 +365,6 @@
           <label class="field" id="clockField">
             Clock Speed Cap / Setting (1% – 250%)
             <input type="number" id="clockSpeed" value="100" min="1" max="250" step="0.5" />
-          </label>
-          <label class="field" id="balancerColsField" style="display: none;">
-            Balancer Columns (1–6)
-            <input type="number" id="balancerCols" value="1" min="1" max="6" step="1" />
           </label>
         </div>
         <div class="grid-2" id="tierCapsRow" style="margin-top: 10px;">
@@ -509,7 +504,6 @@
     const targetRateEl = document.getElementById("targetRate");
     const machineCountEl = document.getElementById("machineCount");
     const clockSpeedEl = document.getElementById("clockSpeed");
-    const balancerColsEl = document.getElementById("balancerCols");
     const blueprintNameEl = document.getElementById("blueprintName");
     const generateBtn = document.getElementById("generateBtn");
     const saveFolderSelect = document.getElementById("saveFolderSelect");
@@ -538,43 +532,28 @@
 
     function matchesCategory(r) {
       if (category === "power") return !!r.is_power;
-      if (category === "lb") return r.building_class === "LoadBalancer";
-      return !r.is_power && r.building_class !== "LoadBalancer";
+      return !r.is_power;
     }
 
     function applySelectionUI(r) {
       if (!r) return;
-      const isLB = r.building_class === "LoadBalancer";
       const isPower = !!r.is_power;
-      document.getElementById("balancerColsField").style.display = isLB ? "flex" : "none";
-      document.getElementById("clockField").style.display = isLB ? "none" : "flex";
-      document.getElementById("reverseDirRow").style.display = isLB ? "none" : "flex";
-      document.getElementById("tierCapsRow").style.display = isLB ? "none" : "grid";
-      document.getElementById("lanesField").style.display = isLB ? "none" : "flex";
-      document.getElementById("linearOverclockRow").style.display = isLB ? "none" : "flex";
       document.getElementById("targetLabel").textContent = isPower
         ? "Target Power Output (MW)"
-        : isLB
-        ? "Belt Speed / Lane (items/min)"
         : "Target Output Rate (items/min)";
-      if (isLB) {
-        balancerColsEl.value = r.default_columns || 1;
-      }
     }
 
     function setCategory(cat) {
       category = cat;
       document.getElementById("catRecipesBtn").classList.toggle("active", cat === "recipes");
       document.getElementById("catPowerBtn").classList.toggle("active", cat === "power");
-      document.getElementById("catLbBtn").classList.toggle("active", cat === "lb");
       document.getElementById("altRow").style.display = cat === "recipes" ? "flex" : "none";
       document.getElementById("selectorTitle").textContent =
-        cat === "power" ? "1. Select Power Generator" : cat === "lb" ? "1. Select Load Balancer" : "1. Select Recipe";
+        cat === "power" ? "1. Select Power Generator" : "1. Select Recipe";
       const firstMatch = allRecipes.find(matchesCategory);
       if (firstMatch && (!selectedRecipe || !matchesCategory(selectedRecipe))) {
         selectedRecipe = firstMatch;
         if (cat === "power") targetRateEl.value = firstMatch.power_mw * 4;
-        else if (cat === "lb") targetRateEl.value = 480;
         else targetRateEl.value = 120;
         applySelectionUI(selectedRecipe);
       }
@@ -584,7 +563,6 @@
 
     document.getElementById("catRecipesBtn").onclick = () => setCategory("recipes");
     document.getElementById("catPowerBtn").onclick = () => setCategory("power");
-    document.getElementById("catLbBtn").onclick = () => setCategory("lb");
 
     function renderRecipes() {
       const q = searchInput.value.trim().toLowerCase();
@@ -673,22 +651,6 @@
       drawLayout(d.machine_count, false);
     }
 
-    function getClosStagesJS(n) {
-      const factors = [];
-      let t = n;
-      while (t % 3 === 0) { factors.push(3); t /= 3; }
-      while (t % 2 === 0) { factors.push(2); t /= 2; }
-      if (t !== 1 || factors.length === 0) return [];
-      const fwd = [];
-      let stride = 1;
-      for (const r of factors) {
-        fwd.push([r, stride]);
-        stride *= r;
-      }
-      const bwd = fwd.slice(0, -1).reverse();
-      return fwd.concat(bwd);
-    }
-
     function drawArrow(ctx, x1, y1, x2, y2, color) {
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
@@ -706,101 +668,10 @@
       ctx.fill();
     }
 
-    function drawBalancerLayout(ctx, canvas, nLanes, cols) {
-      const stages = getClosStagesJS(nLanes);
-      const w = canvas.width;
-      const h = canvas.height;
-      const lanesPerCol = Math.ceil(nLanes / cols);
-
-      ctx.fillStyle = "#8b98b0";
-      ctx.font = "12px Segoe UI";
-      ctx.fillText(`Clos ${nLanes}×${nLanes} · ${stages.length} stage(s) · ${cols} column(s) (${lanesPerCol} high)`, 14, 18);
-
-      if (!stages.length) return;
-      const shownLanes = Math.min(nLanes, 12);
-      const padX = 54;
-      const padTop = 34;
-      const padBot = 18;
-      const usableW = w - padX * 2;
-      const usableH = h - padTop - padBot;
-      const stageW = usableW / stages.length;
-      const laneStep = shownLanes > 1 ? usableH / (shownLanes - 1) : 0;
-
-      // Column group shading
-      if (cols > 1) {
-        const colStep = lanesPerCol;
-        for (let c = 0; c < cols; c++) {
-          const lStart = c * colStep;
-          const lEnd = Math.min(shownLanes - 1, (c + 1) * colStep - 1);
-          if (lStart >= shownLanes) break;
-          const y0 = padTop + lStart * laneStep - 9;
-          const y1 = padTop + lEnd * laneStep + 9;
-          ctx.fillStyle = c % 2 === 0 ? "rgba(82, 168, 255, 0.06)" : "rgba(250, 149, 73, 0.06)";
-          ctx.fillRect(padX - 18, y0, usableW + 36, y1 - y0);
-          ctx.fillStyle = "#8b98b0";
-          ctx.font = "10px Segoe UI";
-          ctx.fillText(`C${c + 1}`, 14, (y0 + y1) / 2 + 3);
-        }
-      }
-
-      // Draw stages
-      for (let s = 0; s < stages.length; s++) {
-        const [r, stride] = stages[s];
-        const sx = padX + s * stageW;
-        const spX = sx + stageW * 0.16;
-        const mgX = sx + stageW * 0.68;
-
-        // Crossbar wires
-        ctx.strokeStyle = "rgba(139, 152, 176, 0.45)";
-        ctx.lineWidth = 1.2;
-        for (let l = 0; l < shownLanes; l++) {
-          const base = l - (Math.floor(l / stride) % r) * stride;
-          const ySrc = padTop + l * laneStep;
-          for (let step = 0; step < r; step++) {
-            const dst = base + step * stride;
-            if (dst < shownLanes) {
-              const yDst = padTop + dst * laneStep;
-              ctx.beginPath();
-              ctx.moveTo(spX + 7, ySrc);
-              ctx.lineTo(mgX - 7, yDst);
-              ctx.stroke();
-            }
-          }
-        }
-
-        // Splitters & Mergers
-        for (let l = 0; l < shownLanes; l++) {
-          const y = padTop + l * laneStep;
-          ctx.fillStyle = "#52a8ff";
-          ctx.fillRect(spX - 7, y - 5, 14, 10);
-          ctx.fillStyle = "#fa9549";
-          ctx.fillRect(mgX - 7, y - 5, 14, 10);
-
-          // Inter-stage link
-          if (s < stages.length - 1) {
-            const nextSpX = padX + (s + 1) * stageW + stageW * 0.16;
-            drawArrow(ctx, mgX + 7, y, nextSpX - 7, y, "#3ddc97");
-          }
-        }
-      }
-
-      if (nLanes > shownLanes) {
-        ctx.fillStyle = "#8b98b0";
-        ctx.font = "11px Segoe UI";
-        ctx.fillText(`+${nLanes - shownLanes} more lanes`, w - 125, 18);
-      }
-    }
-
-    function drawLayout(count, useLB) {
+    function drawLayout(count) {
       const canvas = document.getElementById("layoutCanvas");
       const ctx = canvas.getContext("2d");
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      if (selectedRecipe && selectedRecipe.building_class === "LoadBalancer") {
-        const cols = parseInt(balancerColsEl.value || "1", 10);
-        drawBalancerLayout(ctx, canvas, selectedRecipe.balancer_lanes || 6, cols);
-        return;
-      }
 
       const revIn = document.getElementById("reverseInputs").checked;
       const revOut = document.getElementById("reverseOutputs").checked;
@@ -890,8 +761,6 @@
         target_output_per_min: parseFloat(targetRateEl.value) || 60,
         machine_count: parseInt(machineCountEl.value) || 1,
         clock_speed_pct: Math.min(250, Math.max(1, parseFloat(clockSpeedEl.value) || 100)),
-        include_load_balancer: false,
-        balancer_columns: selectedRecipe.building_class === "LoadBalancer" ? parseInt(balancerColsEl.value || "1", 10) : null,
         reverse_inputs: document.getElementById("reverseInputs").checked,
         reverse_outputs: document.getElementById("reverseOutputs").checked,
         linear_overclock: document.getElementById("linearOverclock").checked,
@@ -953,7 +822,7 @@
       buildBtn.disabled = multiLevelQueue.length === 0;
 
       if (multiLevelQueue.length === 0) {
-        listEl.innerHTML = `<div style="color: var(--muted); font-size: 0.85rem; padding: 8px 0;">Queue is empty. Configure a recipe, power generator, or load balancer and click "+ Multi-Level Project".</div>`;
+        listEl.innerHTML = `<div style="color: var(--muted); font-size: 0.85rem; padding: 8px 0;">Queue is empty. Configure a recipe or power generator and click "+ Multi-Level Project".</div>`;
         return;
       }
 
@@ -1007,8 +876,6 @@
           target_output_per_min: parseFloat(targetRateEl.value) || 60,
           machine_count: parseInt(machineCountEl.value) || 1,
           clock_speed_pct: Math.min(250, Math.max(1, parseFloat(clockSpeedEl.value) || 100)),
-          include_load_balancer: false,
-          balancer_columns: selectedRecipe.building_class === "LoadBalancer" ? parseInt(balancerColsEl.value || "1", 10) : null,
           reverse_inputs: document.getElementById("reverseInputs").checked,
           reverse_outputs: document.getElementById("reverseOutputs").checked,
           linear_overclock: document.getElementById("linearOverclock").checked,
@@ -1085,7 +952,7 @@
       refreshPreview();
     };
 
-    [targetRateEl, machineCountEl, clockSpeedEl, balancerColsEl, document.getElementById("reverseInputs"), document.getElementById("reverseOutputs"), document.getElementById("linearOverclock"), document.getElementById("maxBeltTier"), document.getElementById("maxPipeTier"), document.getElementById("machineLanes")].forEach(el =>
+    [targetRateEl, machineCountEl, clockSpeedEl, document.getElementById("reverseInputs"), document.getElementById("reverseOutputs"), document.getElementById("linearOverclock"), document.getElementById("maxBeltTier"), document.getElementById("maxPipeTier"), document.getElementById("machineLanes")].forEach(el =>
       el.addEventListener("input", refreshPreview)
     );
 

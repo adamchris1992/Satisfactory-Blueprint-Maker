@@ -116,7 +116,6 @@ def apply_foundation_layer(bp: BlueprintFile, style_key: str) -> BlueprintFile:
         max(1, bp.dimensions[2]),
     )
     return bp
-from balancer_builder import build_vertical_balancer, get_balancer_recipes
 from power_recipes import get_power_recipes
 
 def list_save_blueprint_folders() -> list[str]:
@@ -719,8 +718,6 @@ def generate_blueprint(
     target_output_per_min: float | None = None,
     machine_count: int | None = None,
     clock_speed_pct: float = 100.0,
-    include_load_balancer: bool = False,
-    balancer_columns: int | None = None,
     reverse_inputs: bool = False,
     reverse_outputs: bool = False,
     linear_overclock: bool = False,
@@ -733,7 +730,7 @@ def generate_blueprint(
     return_level: bool = False,
 ) -> GenerationResult:
     meta = metadata or load_metadata()
-    all_recipes = list(meta["recipes"]) + get_balancer_recipes() + get_power_recipes()
+    all_recipes = list(meta["recipes"]) + get_power_recipes()
     recipe = next(
         (r for r in all_recipes if r["class_name"] == recipe_class or r["asset_path"] == recipe_class),
         None,
@@ -752,11 +749,7 @@ def generate_blueprint(
         max_pipe_tier=max_pipe_tier,
     )
 
-    if recipe.get("building_class") == "LoadBalancer":
-        bp = build_vertical_balancer(
-            int(recipe["balancer_lanes"]), plan, meta, columns=balancer_columns
-        )
-    elif not include_load_balancer and recipe["building_class"] in TEMPLATE_SPECS:
+    if recipe["building_class"] in TEMPLATE_SPECS:
         bp = tile_from_template(
             recipe,
             plan,
@@ -939,8 +932,6 @@ def generate_multi_level_blueprint(
             target_output_per_min=lv.get("target_output_per_min"),
             machine_count=lv.get("machine_count"),
             clock_speed_pct=lv.get("clock_speed_pct", 100.0),
-            include_load_balancer=False,
-            balancer_columns=lv.get("balancer_columns"),
             reverse_inputs=bool(lv.get("reverse_inputs", False)),
             reverse_outputs=bool(lv.get("reverse_outputs", False)),
             linear_overclock=bool(lv.get("linear_overclock", False)),
@@ -1010,7 +1001,7 @@ def generate_multi_level_blueprint(
             lvl_part, name_part = h.instance_name.split(".", 1)
             inst_map[h.instance_name] = f"{lvl_part}.{prefix}{name_part}"
 
-        if not recipe_lv.get("is_power") and recipe_lv.get("building_class") != "LoadBalancer":
+        if not recipe_lv.get("is_power"):
             used_recipes.add(recipe_lv["asset_path"])
 
         first_pole = None

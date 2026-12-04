@@ -22,7 +22,6 @@ from pydantic import BaseModel, Field
 from calculator import METADATA_PATH, compute_production_plan, load_metadata
 from config_store import find_blueprints_root, find_docs_path, load_config, save_config
 from parse_docs import CONVEYOR_BELT_TIERS, parse_docs
-from balancer_builder import get_balancer_recipes
 from power_recipes import get_power_recipes
 from generator import (
     DEFAULT_OUTPUT_DIR,
@@ -46,14 +45,14 @@ def _load_or_init_metadata() -> dict[str, Any]:
             parse_docs(docs_path=docs, output_path=METADATA_PATH)
         else:
             return {
-                "recipes": get_power_recipes() + get_balancer_recipes(),
+                "recipes": get_power_recipes(),
                 "conveyor_belts": CONVEYOR_BELT_TIERS,
                 "buildings": [],
                 "building_recipes": {},
                 "missing_docs": True,
             }
     data = load_metadata()
-    data["recipes"] = list(data["recipes"]) + get_power_recipes() + get_balancer_recipes()
+    data["recipes"] = list(data["recipes"]) + get_power_recipes()
     data["missing_docs"] = False
     return data
 
@@ -76,8 +75,6 @@ class PlanRequest(BaseModel):
 
 class GenerateRequest(PlanRequest):
     blueprint_name: str = "Custom Blueprint"
-    include_load_balancer: bool = False
-    balancer_columns: int | None = Field(default=None, ge=1, le=6)
     reverse_inputs: bool = False
     reverse_outputs: bool = False
 
@@ -237,8 +234,6 @@ def api_generate(req: GenerateRequest) -> dict[str, Any]:
             target_output_per_min=req.target_output_per_min if req.mode == "target" else None,
             machine_count=req.machine_count if req.mode == "machines" else None,
             clock_speed_pct=req.clock_speed_pct,
-            include_load_balancer=req.include_load_balancer,
-            balancer_columns=req.balancer_columns,
             reverse_inputs=req.reverse_inputs,
             reverse_outputs=req.reverse_outputs,
             linear_overclock=req.linear_overclock,

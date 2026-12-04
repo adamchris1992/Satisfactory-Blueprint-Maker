@@ -78,11 +78,7 @@ def compute_production_plan(
     if base_out_rate <= 0:
         raise ValueError(f"Recipe {recipe['name']} has non-positive base output rate")
 
-    if recipe.get("building_class") == "LoadBalancer":
-        count = 1
-        clock = 100.0
-        scale = (target_output_per_min / base_out_rate) if (target_output_per_min and target_output_per_min > 0) else 1.0
-    elif target_output_per_min is not None and target_output_per_min > 0:
+    if target_output_per_min is not None and target_output_per_min > 0:
         # Use minimum machines at <= 100% clock, or if user provided clock_speed_pct > 100 use that cap
         cap_clock = max(1.0, min(250.0, float(clock_speed_pct)))
         max_per_machine = base_out_rate * (cap_clock / 100.0)
@@ -100,7 +96,7 @@ def compute_production_plan(
     was_capped = False
     cap_reason = ""
     max_output_for_caps: float | None = None
-    if recipe.get("building_class") != "LoadBalancer":
+    if True:
         if max_belt_tier is not None:
             belt_obj = next((b for b in belts if int(b["tier"]) == int(max_belt_tier)), None)
             max_belt_cap = float(belt_obj["capacity"]) if belt_obj else max(float(b["capacity"]) for b in belts)

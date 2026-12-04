@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Satisfactory Blueprint Maker</title>
+  <style>
+    :root {
+      --bg: #0f1218;
+      --panel: #171c26;
+      --panel-2: #1e2533;
+      --border: #2a3345;
+      --accent: #fa9549;
+      --accent-2: #ffb36b;
+      --blue: #52a8ff;
+      --green: #3ddc97;
+      --red: #ff5f6d;
+      --text: #e6ecf5;
+      --muted: #8b98b0;
+      --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, #161b24 0%, #1d222d 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      background: rgba(250, 149, 73, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(250, 149, 73, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .badge.alt {
+      background: rgba(82, 168, 255, 0.15);
+      color: var(--blue);
+      border-color: rgba(82, 168, 255, 0.35);
+    }
+    main {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      padding: 20px 24px;
+      flex: 1;
+      max-width: 1500px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+    .recipe-list {
+      flex: 1 1 0;
+      min-height: 480px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+    .recipe-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .recipe-item:hover {
+      border-color: #46546e;
+    }
+    .recipe-item.active {
+      border-color: var(--accent);
+      background: rgba(250, 149, 73, 0.1);
+    }
+    .recipe-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-bottom: 3px;
+    }
+    .recipe-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 720px) {
+      .grid-4 { grid-template-columns: 1fr 1fr; }
+    }
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .stat-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text);
+    }
+    .stat-value.accent { color: var(--accent); }
+    .stat-value.blue { color: var(--blue); }
+    .stat-value.green { color: var(--green); }
+    .tabs {
+      display: flex;
+      gap: 8px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: rgba(250, 149, 73, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #111;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 18px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    button.primary:hover { background: var(--accent-2); }
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 18px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    button.secondary:hover { border-color: var(--blue); color: var(--blue); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .checks {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .check-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: var(--panel-2);
+      font-size: 0.83rem;
+    }
+    .pass { color: var(--green); font-weight: 700; }
+    .fail { color: var(--red); font-weight: 700; }
+    canvas {
+      width: 100%;
+      height: 190px;
+      background: #0b0e13;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .io-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .io-pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+    }
+    .status-msg {
+      font-size: 0.85rem;
+      padding: 9px 12px;
+      border-radius: 8px;
+      display: none;
+    }
+    .status-msg.ok { display: block; background: rgba(61, 220, 151, 0.12); border: 1px solid rgba(61, 220, 151, 0.35); color: var(--green); }
+    .status-msg.err { display: block; background: rgba(255, 95, 109, 0.12); border: 1px solid rgba(255, 95, 109, 0.35); color: var(--red); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>
+      <span>Satisfactory Blueprint Maker</span>
+      <span class="badge">SaveVersion 60 / UE5</span>
+    </h1>
+    <div style="display: flex; align-items: center; gap: 12px; font-size: 0.8rem; color: var(--muted);">
+      <span>Staging: <code id="outputDirLabel">./output/</code></span>
+      <button class="secondary" id="openSettingsBtn" type="button" style="padding: 6px 10px; font-size: 12px;">Paths / Settings</button>
+    </div>
+  </header>
+
+  <div id="settingsModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.68); z-index: 999; align-items: center; justify-content: center;">
+    <div class="card" style="width: min(620px, 92vw); gap: 14px;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>Satisfactory Paths & Setup</h2>
+        <button class="secondary" id="closeSettingsBtn" type="button" style="padding: 4px 10px; font-size: 12px;">✕</button>
+      </div>
+      <div id="setupNotice" style="display: none; padding: 10px 12px; border-radius: 8px; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #fbbf24; font-size: 13px;"></div>
+      <label class="field">
+        Satisfactory Blueprints Folder (Saved/SaveGames/blueprints)
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="cfgBlueprintsDir" placeholder="e.g. C:\Users\...\AppData\Local\FactoryGame\Saved\SaveGames\blueprints" />
+          <button class="secondary" id="browseBpBtn" type="button" style="white-space: nowrap;">Browse...</button>
+        </div>
+      </label>
+      <label class="field">
+        Satisfactory Docs File (CommunityResources/Docs/en-US.json)
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="cfgDocsPath" placeholder="e.g. C:\Program Files (x86)\Steam\steamapps\common\Satisfactory\CommunityResources\Docs\en-US.json" />
+          <button class="secondary" id="browseDocsBtn" type="button" style="white-space: nowrap;">Browse...</button>
+        </div>
+      </label>
+      <div id="cfgStatusMsg" class="status-msg"></div>
+      <div class="btn-row">
+        <button class="primary" id="saveSettingsBtn" type="button">Save & Reload</button>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <!-- Left: Recipe Search & Selector -->
+    <section class="card">
+      <div class="tabs" style="margin-bottom: 10px;">
+        <button class="tab-btn active" id="catRecipesBtn" type="button">Recipes</button>
+        <button class="tab-btn" id="catPowerBtn" type="button">Power</button>
+        <button class="tab-btn" id="catLbBtn" type="button">LB</button>
+      </div>
+      <h2 id="selectorTitle">1. Select Recipe</h2>
+      <input type="text" id="searchInput" placeholder="Search item, recipe, or building..." />
+      <label class="checkbox-row" id="altRow">
+        <input type="checkbox" id="showAlt" checked />
+        Include Alternate Recipes
+      </label>
+      <div class="recipe-list" id="recipeList"></div>
+    </section>
+
+    <!-- Right: Configuration, Preview, Validation & Deploy -->
+    <section style="display: flex; flex-direction: column; gap: 16px;">
+      <div class="card">
+        <h2>2. Production & Layout Configuration</h2>
+        <div class="grid-2">
+          <label class="field">
+            Blueprint Filename
+            <input type="text" id="blueprintName" value="Custom Blueprint" />
+          </label>
+          <div class="field">
+            Calculation Mode
+            <div class="tabs">
+              <button class="tab-btn active" id="modeTargetBtn" type="button">Target Output/min</button>
+              <button class="tab-btn" id="modeMachinesBtn" type="button">Machines + Clock</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <label class="field" id="targetField">
+            <span id="targetLabel">Target Output Rate (items/min)</span>
+            <input type="number" id="targetRate" value="120" min="0.1" step="1" />
+          </label>
+          <label class="field" id="machineField" style="display: none;">
+            Machine Count
+            <input type="number" id="machineCount" value="4" min="1" max="200" step="1" />
+          </label>
+          <label class="field" id="clockField">
+            Clock Speed Cap / Setting (1% – 250%)
+            <input type="number" id="clockSpeed" value="100" min="1" max="250" step="0.5" />
+          </label>
+          <label class="field" id="balancerColsField" style="display: none;">
+            Balancer Columns (1–6)
+            <input type="number" id="balancerCols" value="1" min="1" max="6" step="1" />
+          </label>
+        </div>
+        <div class="grid-2" id="tierCapsRow" style="margin-top: 10px;">
+          <label class="field">
+            Max Belt + Lift Tier Cap
+            <select id="maxBeltTier" style="padding: 9px 11px; border-radius: 7px; border: 1px solid var(--border); background: #0f131a; color: var(--text); font-size: 13px;">
+              <option value="1">Mk.1 (60/min)</option>
+              <option value="2">Mk.2 (120/min)</option>
+              <option value="3">Mk.3 (270/min)</option>
+              <option value="4">Mk.4 (480/min)</option>
+              <option value="5">Mk.5 (780/min)</option>
+              <option value="6" selected>Mk.6 (1200/min)</option>
+            </select>
+          </label>
+          <label class="field">
+            Max Pipe Tier Cap
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <select id="maxPipeTier" style="flex: 1; padding: 9px 11px; border-radius: 7px; border: 1px solid var(--border); background: #0f131a; color: var(--text); font-size: 13px;">
+                <option value="1">Pipe Mk.1 (300 m³/min)</option>
+                <option value="2" selected>Pipe Mk.2 (600 m³/min)</option>
+              </select>
+              <button class="secondary" id="maxCapsBtn" type="button" style="white-space: nowrap; padding: 9px 12px;" title="Set target output to the maximum allowed by the selected belt/pipe caps">Max Out for Caps</button>
+            </div>
+          </label>
+        </div>
+        <div class="grid-2" style="margin-top: 10px;">
+          <label class="field">
+            Foundation Layer (8m × 1m)
+            <select id="foundationStyle" style="padding: 9px 11px; border-radius: 7px; border: 1px solid var(--border); background: #0f131a; color: var(--text); font-size: 13px;">
+              <option value="" selected>None (No Foundations)</option>
+              <option value="ficsit">FICSIT Foundation</option>
+              <option value="concrete">Concrete Foundation</option>
+              <option value="grip_metal">Grip Metal Foundation</option>
+              <option value="coated_concrete">Coated Concrete Foundation</option>
+              <option value="asphalt">Asphalt Foundation</option>
+            </select>
+          </label>
+          <label class="field" id="lanesField">
+            Parallel Lanes / Rows (1–8)
+            <input type="number" id="machineLanes" value="1" min="1" max="8" step="1" />
+          </label>
+        </div>
+        <div id="reverseDirRow" style="display: flex; gap: 18px; flex-wrap: wrap;">
+          <label class="checkbox-row">
+            <input type="checkbox" id="reverseInputs" />
+            Reverse Inputs (Flip Input Manifold 180°)
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="reverseOutputs" />
+            Reverse Outputs (Flip Output Manifold 180°)
+          </label>
+        </div>
+        <label class="checkbox-row" id="linearOverclockRow">
+          <input type="checkbox" id="linearOverclock" />
+          Linear Overclock (Mod: 250% Clock = 2.5× Power)
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>3. Live Production & Belt Preview</h2>
+        <div class="grid-4">
+          <div class="stat">
+            <div class="stat-label">Machines</div>
+            <div class="stat-value accent" id="statMachines">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Clock Speed</div>
+            <div class="stat-value" id="statClock">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Min Belt / Pipe Tier</div>
+            <div class="stat-value blue" id="statBelt">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Total Power</div>
+            <div class="stat-value green" id="statPower">—</div>
+          </div>
+        </div>
+        <div id="capWarning" style="display: none; margin: 10px 0 6px; padding: 10px 12px; border-radius: 8px; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #fbbf24; font-size: 13px;"></div>
+
+        <div class="grid-2">
+          <div>
+            <div class="stat-label" style="margin-bottom: 6px;">Inputs Required</div>
+            <div class="io-list" id="inputsList"></div>
+          </div>
+          <div>
+            <div class="stat-label" style="margin-bottom: 6px;">Outputs Produced</div>
+            <div class="io-list" id="outputsList"></div>
+          </div>
+        </div>
+
+        <canvas id="layoutCanvas" width="900" height="220"></canvas>
+      </div>
+
+      <div class="card">
+        <h2>4. Generate, Validate & Deploy</h2>
+        <div class="btn-row">
+          <button class="primary" id="generateBtn" type="button">Generate Blueprint (.sbp + .sbpcfg)</button>
+          <button class="secondary" id="addMultiLevelBtn" type="button">+ Multi-Level Project</button>
+          <button class="secondary" id="toggleMultiLevelBtn" type="button">Multi-Level List (0)</button>
+          <select id="saveFolderSelect" title="Target Satisfactory save blueprints folder" style="padding: 9px 12px; border-radius: 7px; border: 1px solid var(--border); background: #0f131a; color: var(--text); font-size: 13px;"></select>
+          <button class="secondary" id="deployBtn" type="button" disabled>Deploy to Save Folder</button>
+        </div>
+        <div id="statusMsg" class="status-msg"></div>
+        <div class="checks" id="checksContainer"></div>
+      </div>
+
+      <div class="card" id="multiLevelCard" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h2>5. Multi-Level Tower Queue (Top = Highest Level)</h2>
+          <button class="secondary" id="clearMultiLevelBtn" type="button" style="padding: 5px 10px; font-size: 12px;">Clear Queue</button>
+        </div>
+        <div style="font-size: 0.82rem; color: var(--muted);">
+          Order levels from Level 1 (bottom) up to the top floor. Foundations are placed at +4 Z layers (1, 5, 9, ...) skipping any layer that clips a machine.
+        </div>
+        <div id="multiLevelList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+        <div class="btn-row">
+          <button class="primary" id="buildMultiLevelBtn" type="button" disabled>Create Multi-Level Blueprint</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let allRecipes = [];
+    let selectedRecipe = null;
+    let category = "recipes";
+    let mode = "target";
+    let lastGeneratedName = null;
+    let lastMaxOutputForCaps = null;
+    let lastPreviewSummary = "";
+    const multiLevelQueue = [];
+
+    const searchInput = document.getElementById("searchInput");
+    const showAlt = document.getElementById("showAlt");
+    const recipeList = document.getElementById("recipeList");
+    const targetRateEl = document.getElementById("targetRate");
+    const machineCountEl = document.getElementById("machineCount");
+    const clockSpeedEl = document.getElementById("clockSpeed");
+    const balancerColsEl = document.getElementById("balancerCols");
+    const blueprintNameEl = document.getElementById("blueprintName");
+    const generateBtn = document.getElementById("generateBtn");
+    const saveFolderSelect = document.getElementById("saveFolderSelect");
+    const deployBtn = document.getElementById("deployBtn");
+    const statusMsg = document.getElementById("statusMsg");
+    const checksContainer = document.getElementById("checksContainer");
+
+    document.getElementById("modeTargetBtn").onclick = () => {
+      mode = "target";
+      document.getElementById("modeTargetBtn").classList.add("active");
+      document.getElementById("modeMachinesBtn").classList.remove("active");
+      document.getElementById("targetField").style.display = "flex";
+      document.getElementById("machineField").style.display = "none";
+      applySelectionUI(selectedRecipe);
+      refreshPreview();
+    };
+    document.getElementById("modeMachinesBtn").onclick = () => {
+      mode = "machines";
+      document.getElementById("modeMachinesBtn").classList.add("active");
+      document.getElementById("modeTargetBtn").classList.remove("active");
+      document.getElementById("targetField").style.display = "none";
+      document.getElementById("machineField").style.display = "flex";
+      applySelectionUI(selectedRecipe);
+      refreshPreview();
+    };
+
+    function matchesCategory(r) {
+      if (category === "power") return !!r.is_power;
+      if (category === "lb") return r.building_class === "LoadBalancer";
+      return !r.is_power && r.building_class !== "LoadBalancer";
+    }
+
+    function applySelectionUI(r) {
+      if (!r) return;
+      const isLB = r.building_class === "LoadBalancer";
+      const isPower = !!r.is_power;
+      document.getElementById("balancerColsField").style.display = isLB ? "flex" : "none";
+      document.getElementById("clockField").style.display = isLB ? "none" : "flex";
+      document.getElementById("reverseDirRow").style.display = isLB ? "none" : "flex";
+      document.getElementById("tierCapsRow").style.display = isLB ? "none" : "grid";
+      document.getElementById("lanesField").style.display = isLB ? "none" : "flex";
+      document.getElementById("linearOverclockRow").style.display = isLB ? "none" : "flex";
+      document.getElementById("targetLabel").textContent = isPower
+        ? "Target Power Output (MW)"
+        : isLB
+        ? "Belt Speed / Lane (items/min)"
+        : "Target Output Rate (items/min)";
+      if (isLB) {
+        balancerColsEl.value = r.default_columns || 1;
+      }
+    }
+
+    function setCategory(cat) {
+      category = cat;
+      document.getElementById("catRecipesBtn").classList.toggle("active", cat === "recipes");
+      document.getElementById("catPowerBtn").classList.toggle("active", cat === "power");
+      document.getElementById("catLbBtn").classList.toggle("active", cat === "lb");
+      document.getElementById("altRow").style.display = cat === "recipes" ? "flex" : "none";
+      document.getElementById("selectorTitle").textContent =
+        cat === "power" ? "1. Select Power Generator" : cat === "lb" ? "1. Select Load Balancer" : "1. Select Recipe";
+      const firstMatch = allRecipes.find(matchesCategory);
+      if (firstMatch && (!selectedRecipe || !matchesCategory(selectedRecipe))) {
+        selectedRecipe = firstMatch;
+        if (cat === "power") targetRateEl.value = firstMatch.power_mw * 4;
+        else if (cat === "lb") targetRateEl.value = 480;
+        else targetRateEl.value = 120;
+        applySelectionUI(selectedRecipe);
+      }
+      renderRecipes();
+      refreshPreview();
+    }
+
+    document.getElementById("catRecipesBtn").onclick = () => setCategory("recipes");
+    document.getElementById("catPowerBtn").onclick = () => setCategory("power");
+    document.getElementById("catLbBtn").onclick = () => setCategory("lb");
+
+    function renderRecipes() {
+      const q = searchInput.value.trim().toLowerCase();
+      const altOk = showAlt.checked;
+      const filtered = allRecipes.filter(r => {
+        if (!matchesCategory(r)) return false;
+        if (category === "recipes" && !altOk && r.is_alternate) return false;
+        if (!q) return true;
+        return (
+          r.name.toLowerCase().includes(q) ||
+          r.building_name.toLowerCase().includes(q) ||
+          r.products.some(p => p.name.toLowerCase().includes(q))
+        );
+      });
+      recipeList.innerHTML = "";
+      for (const r of filtered.slice(0, 120)) {
+        const div = document.createElement("div");
+        div.className = "recipe-item" + (selectedRecipe && selectedRecipe.class_name === r.class_name ? " active" : "");
+        const outStr = r.is_power
+          ? `${r.power_mw} MW &middot; ${r.ingredients.map(i => i.name).join(" + ")}`
+          : r.products.map(p => `${p.rate_per_min}/m ${p.name}`).join(", ");
+        div.innerHTML = `
+          <div class="recipe-title">
+            <span>${r.name}</span>
+            ${r.is_alternate ? '<span class="badge alt">ALT</span>' : ''}
+          </div>
+          <div class="recipe-sub">${r.building_name} &middot; ${outStr}</div>
+        `;
+        div.onclick = () => {
+          selectedRecipe = r;
+          applySelectionUI(r);
+          renderRecipes();
+          refreshPreview();
+        };
+        recipeList.appendChild(div);
+      }
+    }
+
+    async function refreshPreview() {
+      if (!selectedRecipe) return;
+      const payload = {
+        recipe_class: selectedRecipe.class_name,
+        mode,
+        target_output_per_min: parseFloat(targetRateEl.value) || 60,
+        machine_count: parseInt(machineCountEl.value) || 1,
+        clock_speed_pct: Math.min(250, Math.max(1, parseFloat(clockSpeedEl.value) || 100)),
+        linear_overclock: document.getElementById("linearOverclock").checked,
+        max_belt_tier: document.getElementById("maxBeltTier").value ? parseInt(document.getElementById("maxBeltTier").value, 10) : null,
+        max_pipe_tier: document.getElementById("maxPipeTier").value ? parseInt(document.getElementById("maxPipeTier").value, 10) : null,
+        foundation_style: document.getElementById("foundationStyle").value || null,
+        lanes: parseInt(document.getElementById("machineLanes").value || "1", 10),
+      };
+      const res = await fetch("/api/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) return;
+      const d = await res.json();
+      lastMaxOutputForCaps = d.max_output_for_caps ?? null;
+      lastPreviewSummary = `${d.machine_count}x ${selectedRecipe.building_name} @ ${d.clock_speed_pct.toFixed(1)}%`;
+      document.getElementById("maxCapsBtn").disabled = (lastMaxOutputForCaps === null);
+      document.getElementById("statMachines").textContent = `${d.machine_count}x ${selectedRecipe.building_name}`;
+      document.getElementById("statClock").textContent = `${d.clock_speed_pct.toFixed(1)}%`;
+      const beltTxt = d.peak_solid_flow_per_min > 0 ? d.recommended_belt.name.replace("Conveyor Belt ", "") : "";
+      const pipeTxt = d.recommended_pipe ? d.recommended_pipe.name.replace("Pipeline ", "Pipe ") : "";
+      document.getElementById("statBelt").textContent = [beltTxt, pipeTxt].filter(Boolean).join(" + ") || "—";
+      document.getElementById("statPower").textContent = `${d.total_power_mw.toFixed(1)} MW`;
+
+      const capWarnEl = document.getElementById("capWarning");
+      if (d.was_capped) {
+        capWarnEl.style.display = "block";
+        capWarnEl.textContent = `⚠ ${d.cap_reason}`;
+      } else {
+        capWarnEl.style.display = "none";
+      }
+
+      const fmtUnit = item => (item.form === "RF_LIQUID" || item.form === "RF_GAS") ? "m³/min" : (item.form === "POWER_MW" ? "MW" : "/min");
+      document.getElementById("inputsList").innerHTML = d.inputs.map(
+        i => `<div class="io-pill"><strong>${i.total_rate_per_min.toFixed(1)} ${fmtUnit(i)}</strong> ${i.name}</div>`
+      ).join("") || `<div class="io-pill">None</div>`;
+      document.getElementById("outputsList").innerHTML = d.outputs.map(
+        o => `<div class="io-pill"><strong>${o.total_rate_per_min.toFixed(1)} ${fmtUnit(o)}</strong> ${o.name}</div>`
+      ).join("");
+
+      drawLayout(d.machine_count, false);
+    }
+
+    function getClosStagesJS(n) {
+      const factors = [];
+      let t = n;
+      while (t % 3 === 0) { factors.push(3); t /= 3; }
+      while (t % 2 === 0) { factors.push(2); t /= 2; }
+      if (t !== 1 || factors.length === 0) return [];
+      const fwd = [];
+      let stride = 1;
+      for (const r of factors) {
+        fwd.push([r, stride]);
+        stride *= r;
+      }
+      const bwd = fwd.slice(0, -1).reverse();
+      return fwd.concat(bwd);
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color) {
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const len = 6;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - len * Math.cos(ang - 0.45), y2 - len * Math.sin(ang - 0.45));
+      ctx.lineTo(x2 - len * Math.cos(ang + 0.45), y2 - len * Math.sin(ang + 0.45));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawBalancerLayout(ctx, canvas, nLanes, cols) {
+      const stages = getClosStagesJS(nLanes);
+      const w = canvas.width;
+      const h = canvas.height;
+      const lanesPerCol = Math.ceil(nLanes / cols);
+
+      ctx.fillStyle = "#8b98b0";
+      ctx.font = "12px Segoe UI";
+      ctx.fillText(`Clos ${nLanes}×${nLanes} · ${stages.length} stage(s) · ${cols} column(s) (${lanesPerCol} high)`, 14, 18);
+
+      if (!stages.length) return;
+      const shownLanes = Math.min(nLanes, 12);
+      const padX = 54;
+      const padTop = 34;
+      const padBot = 18;
+      const usableW = w - padX * 2;
+      const usableH = h - padTop - padBot;
+      const stageW = usableW / stages.length;
+      const laneStep = shownLanes > 1 ? usableH / (shownLanes - 1) : 0;
+
+      // Column group shading
+      if (cols > 1) {
+        const colStep = lanesPerCol;
+        for (let c = 0; c < cols; c++) {
+          const lStart = c * colStep;
+          const lEnd = Math.min(shownLanes - 1, (c + 1) * colStep - 1);
+          if (lStart >= shownLanes) break;
+          const y0 = padTop + lStart * laneStep - 9;
+          const y1 = padTop + lEnd * laneStep + 9;
+          ctx.fillStyle = c % 2 === 0 ? "rgba(82, 168, 255, 0.06)" : "rgba(250, 149, 73, 0.06)";
+          ctx.fillRect(padX - 18, y0, usableW + 36, y1 - y0);
+          ctx.fillStyle = "#8b98b0";
+          ctx.font = "10px Segoe UI";
+          ctx.fillText(`C${c + 1}`, 14, (y0 + y1) / 2 + 3);
+        }
+      }
+
+      // Draw stages
+      for (let s = 0; s < stages.length; s++) {
+        const [r, stride] = stages[s];
+        const sx = padX + s * stageW;
+        const spX = sx + stageW * 0.16;
+        const mgX = sx + stageW * 0.68;
+
+        // Crossbar wires
+        ctx.strokeStyle = "rgba(139, 152, 176, 0.45)";
+        ctx.lineWidth = 1.2;
+        for (let l = 0; l < shownLanes; l++) {
+          const base = l - (Math.floor(l / stride) % r) * stride;
+          const ySrc = padTop + l * laneStep;
+          for (let step = 0; step < r; step++) {
+            const dst = base + step * stride;
+            if (dst < shownLanes) {
+              const yDst = padTop + dst * laneStep;
+              ctx.beginPath();
+              ctx.moveTo(spX + 7, ySrc);
+              ctx.lineTo(mgX - 7, yDst);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Splitters & Mergers
+        for (let l = 0; l < shownLanes; l++) {
+          const y = padTop + l * laneStep;
+          ctx.fillStyle = "#52a8ff";
+          ctx.fillRect(spX - 7, y - 5, 14, 10);
+          ctx.fillStyle = "#fa9549";
+          ctx.fillRect(mgX - 7, y - 5, 14, 10);
+
+          // Inter-stage link
+          if (s < stages.length - 1) {
+            const nextSpX = padX + (s + 1) * stageW + stageW * 0.16;
+            drawArrow(ctx, mgX + 7, y, nextSpX - 7, y, "#3ddc97");
+          }
+        }
+      }
+
+      if (nLanes > shownLanes) {
+        ctx.fillStyle = "#8b98b0";
+        ctx.font = "11px Segoe UI";
+        ctx.fillText(`+${nLanes - shownLanes} more lanes`, w - 125, 18);
+      }
+    }
+
+    function drawLayout(count, useLB) {
+      const canvas = document.getElementById("layoutCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (selectedRecipe && selectedRecipe.building_class === "LoadBalancer") {
+        const cols = parseInt(balancerColsEl.value || "1", 10);
+        drawBalancerLayout(ctx, canvas, selectedRecipe.balancer_lanes || 6, cols);
+        return;
+      }
+
+      const revIn = document.getElementById("reverseInputs").checked;
+      const revOut = document.getElementById("reverseOutputs").checked;
+      const numLanes = Math.max(1, Math.min(count, parseInt(document.getElementById("machineLanes").value || "1", 10)));
+      const perLane = Math.ceil(count / numLanes);
+      const shown = Math.min(perLane, 14);
+      const spacing = Math.min(60, (canvas.width - 120) / Math.max(1, shown));
+      const startX = (canvas.width - (shown - 1) * spacing) / 2;
+      const endX = startX + (shown - 1) * spacing;
+
+      // Manifold flow direction indicator
+      ctx.fillStyle = (revIn || revOut) ? "#fa9549" : "#8b98b0";
+      ctx.font = "12px Segoe UI";
+      const laneTag = numLanes > 1 ? ` · ${numLanes} lanes (${perLane}/lane)` : "";
+      const dirLabel = ((revIn && revOut) ? "Inputs & Outputs REVERSED (180°)"
+        : revIn ? "Inputs REVERSED · Outputs Standard"
+        : revOut ? "Inputs Standard · Outputs REVERSED"
+        : "Manifold Flow: Standard") + laneTag;
+      ctx.fillText(dirLabel, 14, 18);
+
+      // Input & Output bus lines with directional arrows
+      ctx.lineWidth = 2;
+      if (shown > 1) {
+        if (!revIn) {
+          drawArrow(ctx, startX - 36, 40, endX, 40, "#52a8ff");
+        } else {
+          drawArrow(ctx, endX + 36, 40, startX, 40, "#52a8ff");
+        }
+        if (!revOut) {
+          drawArrow(ctx, startX, 180, endX + 36, 180, "#3ddc97");
+        } else {
+          drawArrow(ctx, endX, 180, startX - 36, 180, "#3ddc97");
+        }
+      } else {
+        if (!revIn) {
+          drawArrow(ctx, startX - 36, 40, startX - 10, 40, "#52a8ff");
+        } else {
+          drawArrow(ctx, startX + 36, 40, startX + 10, 40, "#52a8ff");
+        }
+        if (!revOut) {
+          drawArrow(ctx, startX + 10, 180, startX + 36, 180, "#3ddc97");
+        } else {
+          drawArrow(ctx, startX - 10, 180, startX - 36, 180, "#3ddc97");
+        }
+      }
+
+      ctx.font = "bold 10px Segoe UI";
+      ctx.fillStyle = "#52a8ff";
+      ctx.fillText("IN", revIn ? endX + 42 : startX - 54, 44);
+      ctx.fillStyle = "#3ddc97";
+      ctx.fillText("OUT", revOut ? startX - 62 : endX + 42, 184);
+
+      for (let i = 0; i < shown; i++) {
+        const x = startX + i * spacing;
+        // Splitter
+        ctx.fillStyle = "#3b4760";
+        ctx.fillRect(x - 8, 32, 16, 16);
+        // Belt in
+        drawArrow(ctx, x, 48, x, 74, "#7a8aa8");
+        // Machine
+        ctx.fillStyle = selectedRecipe && selectedRecipe.is_power ? "#3ddc97" : "#fa9549";
+        ctx.fillRect(x - 16, 76, 32, 66);
+        // Belt out
+        drawArrow(ctx, x, 142, x, 170, "#7a8aa8");
+        // Merger
+        ctx.fillStyle = "#3ddc97";
+        ctx.fillRect(x - 8, 172, 16, 16);
+      }
+
+      if (perLane > shown) {
+        ctx.fillStyle = "#8b98b0";
+        ctx.font = "12px Segoe UI";
+        ctx.fillText(`+${perLane - shown} more/lane`, canvas.width - 130, 18);
+      }
+    }
+
+    generateBtn.onclick = async (e) => {
+      e.preventDefault();
+      if (!selectedRecipe) return;
+      const savedScrollY = window.scrollY;
+      statusMsg.className = "status-msg";
+      statusMsg.textContent = "Generating...";
+      const payload = {
+        recipe_class: selectedRecipe.class_name,
+        blueprint_name: blueprintNameEl.value.trim() || "Custom Blueprint",
+        mode,
+        target_output_per_min: parseFloat(targetRateEl.value) || 60,
+        machine_count: parseInt(machineCountEl.value) || 1,
+        clock_speed_pct: Math.min(250, Math.max(1, parseFloat(clockSpeedEl.value) || 100)),
+        include_load_balancer: false,
+        balancer_columns: selectedRecipe.building_class === "LoadBalancer" ? parseInt(balancerColsEl.value || "1", 10) : null,
+        reverse_inputs: document.getElementById("reverseInputs").checked,
+        reverse_outputs: document.getElementById("reverseOutputs").checked,
+        linear_overclock: document.getElementById("linearOverclock").checked,
+        max_belt_tier: document.getElementById("maxBeltTier").value ? parseInt(document.getElementById("maxBeltTier").value, 10) : null,
+        max_pipe_tier: document.getElementById("maxPipeTier").value ? parseInt(document.getElementById("maxPipeTier").value, 10) : null,
+        foundation_style: document.getElementById("foundationStyle").value || null,
+        lanes: parseInt(document.getElementById("machineLanes").value || "1", 10),
+      };
+      const res = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        statusMsg.textContent = d.detail || "Generation failed";
+        statusMsg.className = "status-msg err";
+        return;
+      }
+      lastGeneratedName = d.blueprint_name;
+      deployBtn.disabled = false;
+      statusMsg.textContent = `Generated "${d.blueprint_name}.sbp" + ".sbpcfg" (${d.object_count} objects, ${d.dimensions.join("x")} foundations) in ./output/`;
+      statusMsg.className = "status-msg ok";
+
+      checksContainer.innerHTML = d.validation.checks.map(c => `
+        <div class="check-row">
+          <span><strong class="${c.passed ? "pass" : "fail"}">${c.passed ? "PASS" : "FAIL"}</strong> &middot; ${c.name}</span>
+          <span style="color: var(--muted);">${c.detail}</span>
+        </div>
+      `).join("");
+      window.scrollTo({ top: savedScrollY, behavior: "instant" });
+    };
+
+    deployBtn.onclick = async () => {
+      if (!lastGeneratedName) return;
+      const res = await fetch("/api/deploy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          blueprint_name: lastGeneratedName,
+          save_folder: saveFolderSelect.value || null,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        statusMsg.textContent = d.detail || "Deploy failed";
+        statusMsg.className = "status-msg err";
+        return;
+      }
+      statusMsg.textContent = `Deployed "${lastGeneratedName}" to ${d.deployed_sbp}`;
+      statusMsg.className = "status-msg ok";
+    };
+
+    function renderMultiLevelQueue() {
+      const toggleBtn = document.getElementById("toggleMultiLevelBtn");
+      const listEl = document.getElementById("multiLevelList");
+      const buildBtn = document.getElementById("buildMultiLevelBtn");
+      toggleBtn.textContent = `Multi-Level List (${multiLevelQueue.length})`;
+      buildBtn.disabled = multiLevelQueue.length === 0;
+
+      if (multiLevelQueue.length === 0) {
+        listEl.innerHTML = `<div style="color: var(--muted); font-size: 0.85rem; padding: 8px 0;">Queue is empty. Configure a recipe, power generator, or load balancer and click "+ Multi-Level Project".</div>`;
+        return;
+      }
+
+      // Display top-down: Level N at top, Level 1 at bottom (building up!)
+      const rows = [];
+      for (let i = multiLevelQueue.length - 1; i >= 0; i--) {
+        const item = multiLevelQueue[i];
+        const lvNum = i + 1;
+        rows.push(`
+          <div class="check-row" style="align-items: center; gap: 10px;">
+            <div>
+              <span class="badge" style="margin-right: 6px;">Level ${lvNum}</span>
+              <strong>${item.label}</strong>
+              <span style="color: var(--muted); font-size: 0.82rem; margin-left: 6px;">${item.detail}</span>
+            </div>
+            <div style="display: flex; gap: 4px;">
+              <button class="secondary" type="button" style="padding: 4px 8px; font-size: 12px;" onclick="moveMultiLevel(${i}, 1)" ${i === multiLevelQueue.length - 1 ? "disabled" : ""} title="Move Up (higher floor)">▲</button>
+              <button class="secondary" type="button" style="padding: 4px 8px; font-size: 12px;" onclick="moveMultiLevel(${i}, -1)" ${i === 0 ? "disabled" : ""} title="Move Down (lower floor)">▼</button>
+              <button class="secondary" type="button" style="padding: 4px 8px; font-size: 12px;" onclick="removeMultiLevel(${i})" title="Remove">✕</button>
+            </div>
+          </div>
+        `);
+      }
+      listEl.innerHTML = rows.join("");
+    }
+
+    window.moveMultiLevel = (idx, delta) => {
+      const target = idx + delta;
+      if (target < 0 || target >= multiLevelQueue.length) return;
+      const tmp = multiLevelQueue[idx];
+      multiLevelQueue[idx] = multiLevelQueue[target];
+      multiLevelQueue[target] = tmp;
+      renderMultiLevelQueue();
+    };
+
+    window.removeMultiLevel = (idx) => {
+      multiLevelQueue.splice(idx, 1);
+      renderMultiLevelQueue();
+    };
+
+    document.getElementById("addMultiLevelBtn").onclick = () => {
+      if (!selectedRecipe) return;
+      const savedScrollY = window.scrollY;
+      multiLevelQueue.push({
+        label: selectedRecipe.name,
+        detail: lastPreviewSummary || selectedRecipe.building_name,
+        payload: {
+          recipe_class: selectedRecipe.class_name,
+          blueprint_name: blueprintNameEl.value.trim() || "Custom Blueprint",
+          mode,
+          target_output_per_min: parseFloat(targetRateEl.value) || 60,
+          machine_count: parseInt(machineCountEl.value) || 1,
+          clock_speed_pct: Math.min(250, Math.max(1, parseFloat(clockSpeedEl.value) || 100)),
+          include_load_balancer: false,
+          balancer_columns: selectedRecipe.building_class === "LoadBalancer" ? parseInt(balancerColsEl.value || "1", 10) : null,
+          reverse_inputs: document.getElementById("reverseInputs").checked,
+          reverse_outputs: document.getElementById("reverseOutputs").checked,
+          linear_overclock: document.getElementById("linearOverclock").checked,
+          max_belt_tier: document.getElementById("maxBeltTier").value ? parseInt(document.getElementById("maxBeltTier").value, 10) : null,
+          max_pipe_tier: document.getElementById("maxPipeTier").value ? parseInt(document.getElementById("maxPipeTier").value, 10) : null,
+          lanes: parseInt(document.getElementById("machineLanes").value || "1", 10),
+        },
+      });
+      renderMultiLevelQueue();
+      statusMsg.textContent = `Added "${selectedRecipe.name}" as Level ${multiLevelQueue.length} in Multi-Level Queue.`;
+      statusMsg.className = "status-msg ok";
+      window.scrollTo({ top: savedScrollY, behavior: "instant" });
+    };
+
+    document.getElementById("toggleMultiLevelBtn").onclick = () => {
+      const card = document.getElementById("multiLevelCard");
+      const show = card.style.display === "none";
+      card.style.display = show ? "flex" : "none";
+      renderMultiLevelQueue();
+    };
+
+    document.getElementById("clearMultiLevelBtn").onclick = () => {
+      multiLevelQueue.length = 0;
+      renderMultiLevelQueue();
+    };
+
+    document.getElementById("buildMultiLevelBtn").onclick = async (e) => {
+      e.preventDefault();
+      if (multiLevelQueue.length === 0) return;
+      const savedScrollY = window.scrollY;
+      let style = document.getElementById("foundationStyle").value;
+      if (!style) {
+        style = "ficsit";
+        document.getElementById("foundationStyle").value = "ficsit";
+      }
+      statusMsg.className = "status-msg";
+      statusMsg.textContent = "Building Multi-Level Tower...";
+      const res = await fetch("/api/generate_multilevel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          blueprint_name: blueprintNameEl.value.trim() || "Multi-Level Tower",
+          foundation_style: style,
+          levels: multiLevelQueue.map(x => x.payload),
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        statusMsg.textContent = d.detail || "Multi-level generation failed";
+        statusMsg.className = "status-msg err";
+        window.scrollTo({ top: savedScrollY, behavior: "instant" });
+        return;
+      }
+      lastGeneratedName = d.blueprint_name;
+      deployBtn.disabled = false;
+      statusMsg.textContent = `Built Multi-Level "${d.blueprint_name}.sbp" (${d.object_count} objects, ${d.dimensions.join("x")} foundations) in ./output/`;
+      statusMsg.className = "status-msg ok";
+      checksContainer.innerHTML = d.levels.map(lv => `
+        <div class="check-row">
+          <span><strong class="pass">LEVEL ${lv.level}</strong> &middot; Foundation Layer ${lv.foundation_layer} (${lv.floor_z_m}m)</span>
+          <span style="color: var(--muted);">${lv.machines}x ${lv.recipe} @ ${lv.clock_pct.toFixed(1)}%</span>
+        </div>
+      `).join("");
+      window.scrollTo({ top: savedScrollY, behavior: "instant" });
+    };
+
+    [searchInput, showAlt].forEach(el => el.addEventListener("input", renderRecipes));
+    document.getElementById("maxCapsBtn").onclick = () => {
+      if (lastMaxOutputForCaps === null) return;
+      if (mode !== "target") {
+        document.getElementById("modeTargetBtn").click();
+      }
+      targetRateEl.value = lastMaxOutputForCaps;
+      refreshPreview();
+    };
+
+    [targetRateEl, machineCountEl, clockSpeedEl, balancerColsEl, document.getElementById("reverseInputs"), document.getElementById("reverseOutputs"), document.getElementById("linearOverclock"), document.getElementById("maxBeltTier"), document.getElementById("maxPipeTier"), document.getElementById("machineLanes")].forEach(el =>
+      el.addEventListener("input", refreshPreview)
+    );
+
+    function openSettingsModal(noticeText = "") {
+      const notice = document.getElementById("setupNotice");
+      if (noticeText) {
+        notice.textContent = noticeText;
+        notice.style.display = "block";
+      } else {
+        notice.style.display = "none";
+      }
+      document.getElementById("cfgStatusMsg").textContent = "";
+      document.getElementById("settingsModal").style.display = "flex";
+    }
+
+    document.getElementById("openSettingsBtn").onclick = () => openSettingsModal();
+    document.getElementById("closeSettingsBtn").onclick = () => {
+      document.getElementById("settingsModal").style.display = "none";
+    };
+    document.getElementById("browseBpBtn").onclick = async () => {
+      const r = await fetch("/api/browse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "dir" }) });
+      const d = await r.json();
+      if (d.path) document.getElementById("cfgBlueprintsDir").value = d.path;
+    };
+    document.getElementById("browseDocsBtn").onclick = async () => {
+      const r = await fetch("/api/browse", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "docs" }) });
+      const d = await r.json();
+      if (d.path) document.getElementById("cfgDocsPath").value = d.path;
+    };
+    document.getElementById("saveSettingsBtn").onclick = async () => {
+      const msg = document.getElementById("cfgStatusMsg");
+      msg.textContent = "Saving...";
+      msg.className = "status-msg";
+      const r = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          blueprints_dir: document.getElementById("cfgBlueprintsDir").value.trim() || null,
+          docs_path: document.getElementById("cfgDocsPath").value.trim() || null,
+        }),
+      });
+      const d = await r.json();
+      if (!r.ok) {
+        msg.textContent = d.detail || "Failed to save configuration";
+        msg.className = "status-msg err";
+        return;
+      }
+      document.getElementById("settingsModal").style.display = "none";
+      await init();
+    };
+
+    async function init() {
+      const res = await fetch("/api/metadata");
+      const meta = await res.json();
+      allRecipes = meta.recipes;
+      document.getElementById("outputDirLabel").textContent = meta.output_dir;
+      document.getElementById("cfgBlueprintsDir").value = meta.blueprints_dir || "";
+      document.getElementById("cfgDocsPath").value = meta.docs_path || "";
+      const folders = meta.save_folders || [];
+      if (folders.length > 0) {
+        saveFolderSelect.innerHTML = folders
+          .map(f => `<option value="${f}" ${f === meta.default_save_folder ? "selected" : ""}>${f}</option>`)
+          .join("");
+      } else {
+        saveFolderSelect.innerHTML = `<option value="">No Save Folders Found (Check Settings)</option>`;
+      }
+      if (meta.needs_setup) {
+        const missing = [];
+        if (meta.missing_blueprints) missing.push("Satisfactory blueprints folder");
+        if (meta.missing_docs) missing.push("en-US.json game docs");
+        openSettingsModal(`Could not auto-detect: ${missing.join(" and ")}. Please browse to locate them.`);
+      }
+      selectedRecipe = allRecipes.find(r => r.class_name === "Recipe_IronPlate_C") || allRecipes[0];
+      applySelectionUI(selectedRecipe);
+      renderRecipes();
+      refreshPreview();
+    }
+    init();
+  </script>
+</body>
+</html>

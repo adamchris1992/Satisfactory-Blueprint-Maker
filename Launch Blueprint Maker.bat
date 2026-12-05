@@ -1,7 +1,13 @@
 @echo off
 cd /d "%~dp0"
-if not exist ".venv\Scripts\python.exe" (
-    echo Creating virtual environment...
+".venv\Scripts\python.exe" -c "pass" >nul 2>&1
+if errorlevel 1 (
+    if exist ".venv" (
+        echo Recreating virtual environment for this PC...
+        rmdir /s /q .venv
+    ) else (
+        echo Creating virtual environment...
+    )
     python -m venv .venv
 )
 ".venv\Scripts\python.exe" -c "import fastapi, uvicorn, pydantic" 2>nul

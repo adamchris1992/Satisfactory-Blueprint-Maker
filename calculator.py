@@ -200,7 +200,7 @@ def compute_production_plan(
     pipe, pipe_exceeds = select_pipe_tier(peak_fluid)
 
     base_mw = float(recipe.get("power_mw", 4.0))
-    exp = 1.0 if linear_overclock else float(recipe.get("power_exponent", 1.321929))
+    exp = 1.0 if (linear_overclock and clock > 100.0) else float(recipe.get("power_exponent", 1.321929))
     power_each = base_mw * ((clock / 100.0) ** exp)
     total_mw = power_each * count
 
